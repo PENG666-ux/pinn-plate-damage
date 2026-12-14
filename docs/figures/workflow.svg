@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="workflow-title workflow-desc" font-family="Arial, Helvetica, sans-serif">
+<title id="workflow-title">Two-stage damage inversion</title>
+<desc id="workflow-desc">A healthy baseline from transfer, direct fitting or a compatible checkpoint initializes joint inversion with fixed and then free radii, followed by refinement with the network frozen.</desc>
+<defs>
+<marker id="workflow-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#465C70"/></marker>
+<marker id="workflow-arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#0F4D92"/></marker>
+<marker id="workflow-arrow-link" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#3775BA"/></marker>
+</defs>
+<rect width="960" height="600" fill="#FFFFFF"/>
+<text x="40" y="64" text-anchor="start" font-size="28" font-weight="700" fill="#4D4D4D">Two-stage damage inversion</text>
+<text x="920" y="60" text-anchor="end" font-size="12" font-weight="700" fill="#465C70">U-PINN    /    WORKFLOW</text>
+<path class="edge" data-from="workflow-source" data-to="workflow-route0" d="M368 124 H176 Q168 124 168 132 V192" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-route0" data-to="workflow-start" d="M168 276 V308" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-source" data-to="workflow-route1" d="M480 164 V192" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-route1" data-to="workflow-start" d="M480 276 V308" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-source" data-to="workflow-route2" d="M592 124 H784 Q792 124 792 132 V192" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-route2" data-to="workflow-start" d="M792 276 V308" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-start" data-to="workflow-fixed" d="M168 356 V388" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-fixed" data-to="workflow-free" d="M296 452 H344" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<path class="edge" data-from="workflow-free" data-to="workflow-refine" d="M616 452 H664" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#workflow-arrow)"/>
+<g id="workflow-pretrain" class="label">
+<rect x="216" y="96" width="104" height="20" rx="0" stroke="none" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="268" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#465C70">--pretrain</text>
+</g>
+<g id="workflow-healthy" class="label">
+<rect x="488" y="168" width="88" height="20" rx="0" stroke="none" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="532" y="184" text-anchor="middle" font-size="12" font-weight="700" fill="#465C70">--healthy</text>
+</g>
+<g id="workflow-baseline" class="label">
+<rect x="640" y="96" width="104" height="20" rx="0" stroke="none" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="692" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#465C70">--baseline</text>
+</g>
+<g id="workflow-source" class="node">
+<polygon points="368,124 480,84 592,124 480,164" stroke="#0F4D92" stroke-width="2" fill="#EDF5FD"/>
+<text x="480" y="128" text-anchor="middle" font-size="16" font-weight="700" fill="#0F4D92">Baseline source?</text>
+</g>
+<g id="workflow-route0" class="node">
+<rect x="40" y="192" width="256" height="84" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="168" y="220" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Transfer learning</text>
+<text x="168" y="244" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">Fit simulated data, then tune the</text>
+<text x="168" y="260" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">tail on healthy measurements.</text>
+</g>
+<g id="workflow-route1" class="node">
+<rect x="344" y="192" width="272" height="84" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="480" y="220" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Direct training</text>
+<text x="480" y="244" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">Fit the entire network on</text>
+<text x="480" y="260" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">healthy measurements.</text>
+</g>
+<g id="workflow-route2" class="node">
+<rect x="664" y="192" width="256" height="84" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="792" y="220" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Reuse a checkpoint</text>
+<text x="792" y="244" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">Load compatible Stage I weights.</text>
+<text x="792" y="260" text-anchor="middle" font-size="12" font-weight="400" fill="#4D4D4D">Skip healthy training.</text>
+</g>
+<g id="workflow-start" class="node">
+<rect x="40" y="308" width="880" height="48" rx="8" stroke="#0F4D92" stroke-width="2" fill="#EDF5FD"/>
+<text x="60" y="336" text-anchor="start" font-size="12" font-weight="700" fill="#0F4D92">STAGE II</text>
+<path d="M144 320 V344" fill="none" stroke="#0F4D92" stroke-width="1.4"/>
+<text x="168" y="336" text-anchor="start" font-size="16" font-weight="700" fill="#0F4D92">Use healthy weights to initialize the network. Fit the damaged-state waveforms.</text>
+</g>
+<text x="40" y="128" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">STAGE I</text>
+<g id="workflow-fixed" class="node">
+<rect x="40" y="388" width="256" height="132" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<text x="168" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">1. Hold radii fixed</text>
+<path d="M56 432 H280" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<circle cx="84" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<circle cx="168" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<circle cx="252" cy="456" r="8" fill="#FFFFFF" stroke="#465C70" stroke-width="2"/>
+<text x="84" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Network</text>
+<text x="84" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">tail</text>
+<text x="168" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Centers</text>
+<text x="168" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">and gates</text>
+<text x="252" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Radii</text>
+</g>
+<g id="workflow-free" class="node">
+<rect x="344" y="388" width="272" height="132" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<text x="480" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">2. Release radii</text>
+<path d="M360 432 H600" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<circle cx="396" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<circle cx="480" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<circle cx="564" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<text x="396" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Network</text>
+<text x="396" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">tail</text>
+<text x="480" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Centers</text>
+<text x="480" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">and gates</text>
+<text x="564" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Radii</text>
+</g>
+<g id="workflow-refine" class="node">
+<rect x="664" y="388" width="256" height="132" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<text x="792" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">3. Freeze the network</text>
+<path d="M680 432 H904" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<circle cx="708" cy="456" r="8" fill="#FFFFFF" stroke="#465C70" stroke-width="2"/>
+<circle cx="792" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<circle cx="876" cy="456" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<text x="708" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Network</text>
+<text x="708" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">tail</text>
+<text x="792" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Centers</text>
+<text x="792" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">and gates</text>
+<text x="876" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#4D4D4D">Radii</text>
+</g>
+<path d="M40 540 H920" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<circle cx="48" cy="560" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="2"/>
+<text x="68" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">Trainable</text>
+<circle cx="176" cy="560" r="8" fill="#FFFFFF" stroke="#465C70" stroke-width="2"/>
+<text x="196" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">Frozen</text>
+<text x="920" y="564" text-anchor="end" font-size="12" font-weight="400" fill="#465C70">The network tail contains the last hidden layer and the output layer.</text>
+</svg>

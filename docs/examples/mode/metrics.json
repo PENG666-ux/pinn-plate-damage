@@ -1,0 +1,43 @@
+{
+  "rmse_data": 0.020770027416919447,
+  "candidates": [
+    {
+      "alpha": 0.49883035137860204,
+      "x": 0.499016840364166,
+      "y": 0.5009826775139429,
+      "x_mm": 149.70505210924978,
+      "y_mm": 150.29480325418285,
+      "radius_mm": 2.9968364723834355
+    },
+    {
+      "alpha": 0.49883030849929133,
+      "x": 0.29920198952336774,
+      "y": 0.7007975614133248,
+      "x_mm": 89.76059685701033,
+      "y_mm": 210.23926842399746,
+      "radius_mm": 5.992862001759303
+    },
+    {
+      "alpha": 0.49882782359115385,
+      "x": 0.700879011205817,
+      "y": 0.3008011462243422,
+      "x_mm": 210.2637033617451,
+      "y_mm": 90.24034386730264,
+      "radius_mm": 8.989649435660809
+    }
+  ],
+  "metric_scope": "training_observations",
+  "main_alpha": 0.49883035137860204,
+  "main_x": 0.499016840364166,
+  "main_y": 0.5009826775139429,
+  "main_r_mm": 2.9968364723834355,
+  "last_adam_epoch_mean_total_loss": 0.17307298732621398,
+  "last_adam_epoch_mean_pde_loss": 172.5658936001253,
+  "last_adam_epoch_mean_data_loss": 0.00043139403889958547,
+  "smoke": false,
+  "elapsed_seconds": 21.56555609998759,
+  "evaluation_scope": "training observations only",
+  "identical_inputs": true,
+  "transfer_pretraining_used": false,
+  "baseline_reused": false
+}

@@ -1,6 +1,6 @@
 # Method and implementation
 
-This document describes the paper-informed method implemented here. References such as “p. 7, Eq. (18)” refer to the physical PDF pages of the supplied 24-page U-PINN manuscript. The source-to-implementation map and unresolved settings are recorded in [paper_alignment.md](paper_alignment.md).
+The [architecture](figures/architecture.svg) relates displacement, areal density and losses. The [workflow](figures/workflow.svg) shows the training sequence. Page references below follow the specific archived PDF described in [paper alignment](paper_alignment.md).
 
 ## Plate equation and damage field
 
@@ -12,19 +12,19 @@ $$
 \quad \nabla^4w=w_{xxxx}+2w_{xxyy}+w_{yyyy}.
 $$
 
-This is the Kirchhoff–Love flexural-wave approximation, not a full three-dimensional elastodynamic model (p. 3, Eq. (1)). An unknown damage configuration is represented by a bounded pool of candidates:
+This is the Kirchhoff–Love flexural-wave approximation, not a full three-dimensional elastodynamic model (p. 3, Eq. (1)). A bounded pool of candidates represents each unknown damage configuration. In this expression the distances and radii are physical lengths, and $\beta$ is dimensionless.
 
 $$
 \sigma^*(x,y)=\sigma_0+
 \sum_{i=1}^{K_{\max}}\alpha_i\Delta\sigma_i S_i(x,y),
 \quad
-S_i=\frac{1}{1+\exp[\beta(d_i-r_i)]},
+S_i=\frac{1}{1+\exp[\beta(d_i-r_i)/L_x]},
 \quad d_i=\sqrt{(x-x_i)^2+(y-y_i)^2}.
 $$
 
-Each candidate has a gate $\alpha_i\in[0,1]$, center $(x_i,y_i)$, and nominal radius $r_i$ (pp. 3–4, Eqs. (5)–(7)). $\Delta\sigma_i$ is a prescribed areal-density increment; the manuscript does not supply its numerical value. It must be calibrated for a real experiment. The code's configured value is an assumption, not a recovered paper parameter.
+Each candidate has a gate $\alpha_i\in[0,1]$, center $(x_i,y_i)$, and nominal radius $r_i$ (pp. 3–4, Eqs. (5)–(7)). $\Delta\sigma_i$ is a prescribed areal-density increment. The implementation shares one value across candidates. The archived PDF does not supply its numerical value. It must be calibrated for a real experiment. The code's configured value is an assumption, not a recovered paper parameter.
 
-The damage field multiplies acceleration:
+The damage field multiplies acceleration in the plate equation.
 
 $$
 \sigma^*(x,y)w_{tt}+D\nabla^4w=0.
@@ -43,7 +43,7 @@ $$
 \bar w=w/U,
 $$
 
-where $U$ is one common max-absolute displacement scale. Coordinate origins and scales must be shared by simulation, healthy, and damaged data. The CSV interface expects these already normalized coordinates and amplitudes. Material quantities use SI units: $E$ in Pa, $h,L_x,L_y$ in m, $L_t$ in s, and $\sigma$ in kg/m².
+where $U$ is one common max-absolute displacement scale. Healthy and damaged observations share origins, coordinate spans and the healthy reference amplitude. Simulation inputs may have distinct declared spans. The simulation residual uses those spans, and only the learned network parameters transfer to the measurement model. The CSV interface expects these already normalized coordinates and amplitudes. Material quantities use SI units: $E$ in Pa, $h,L_x,L_y$ in m, $L_t$ in s, and $\sigma$ in kg/m².
 
 Dividing the physical equation by $\sigma_0U/L_t^2$ gives
 
@@ -55,11 +55,11 @@ $$
 +\frac{DL_t^2}{\sigma_0L_y^4}\bar w_{\bar y\bar y\bar y\bar y}.
 $$
 
-This explicit form removes ambiguity from the abbreviated coefficient in Appendix 4 (pp. 20–21) and handles rectangular plates. A healthy density field must reduce exactly to the healthy residual.
+The fourth powers of $L_x$ and $L_y$ and the mixed factor $L_x^2L_y^2$ retain the aspect ratio of a rectangular plate. Setting $\sigma^*=\sigma_0$ recovers the healthy equation.
 
 Distances used by the damage indicator retain the physical aspect ratio: separately normalized $x$ and $y$ are converted to a common length scale, $L_{\mathrm{ref}}=L_x$, before computing $d_i$. Thus $d_i/L_x=\sqrt{(\bar x-\bar x_i)^2+(L_y/L_x)^2(\bar y-\bar y_i)^2}$, and the indicator uses $r_i/L_x$ as its radius. The configured $\beta$ multiplies these dimensionless distances; its value cannot be transferred unchanged between meters, millimeters, and normalized coordinates.
 
-The wavefield network has five hidden layers of 50 <code>tanh</code> units, accepts coordinates in <code>(t,x,y)</code> order, and returns one normalized displacement. It internally maps the fixed [0,1] coordinate domain to [-1,1] before its linear layers; derivatives are still taken with respect to the external [0,1] coordinates, retaining this affine map in the differentiation graph. Double precision and hierarchical automatic differentiation compute second derivatives before the fourth-order spatial terms. Freezing network weights during final inversion still permits differentiation with respect to the coordinate inputs.
+The default wavefield network has five hidden layers of 50 <code>tanh</code> units, accepts coordinates in <code>(t,x,y)</code> order, and returns one normalized displacement. It internally maps the fixed [0,1] coordinate domain to [-1,1] before its linear layers; derivatives are still taken with respect to the external [0,1] coordinates, retaining this affine map in the differentiation graph. Double precision and hierarchical automatic differentiation compute second derivatives before the fourth-order spatial terms. Freezing network weights during final inversion still permits differentiation with respect to the coordinate inputs.
 
 ## Losses
 
@@ -80,7 +80,7 @@ $$
 \mathcal L_{\mathrm{II}}
 =\lambda_d\mathcal L_{\mathrm{data}}
 +\lambda_p\mathcal L_{\mathrm{PDE}}
-+\lambda_r\sum_i(1-\alpha_i)r_i^2
++\lambda_r\sum_i(1-\alpha_i)(r_i/L_x)^2
 +\lambda_s\sum_i\alpha_i(1-\alpha_i).
 $$
 
@@ -96,11 +96,15 @@ The radius term suppresses expansion of weakly activated candidates. The gate te
 
 The last three steps are the three sub-stages of **Stage II**, rather than three independent scientific stages (pp. 5–8). Internal implementation stage numbers are explained in [quickstart.md](quickstart.md).
 
-The implementation uses Adam with stage-specific learning rates; healthy direct fitting/pretraining is additionally refined with L-BFGS. For the two joint inversion sub-stages the damage learning rates default to 1e−3 and 5e−4, while the wavefield-tail rate is 5e−5; final damage-only refinement uses 1e−4. These are piecewise-constant rates, not a reproduction of the manuscript's incompletely specified inverse-time decay schedule.
+The implementation uses Adam with stage-specific learning rates. Healthy direct fitting and pretraining optionally add L-BFGS. For the two joint inversion sub-stages the damage learning rates default to 1e−3 and 5e−4, while the wavefield-tail rate is 5e−5; final damage-only refinement uses 1e−4. These are piecewise-constant rates, not a reproduction of the manuscript's incompletely specified inverse-time decay schedule.
 
 Gates use a sigmoid mapping to (0,1), centers use an affine sigmoid mapping to (0.04,0.96), and radii use $r_i=1\,\mathrm{mm}+14\,\mathrm{mm}\,\operatorname{softplus}(z_i)$. The radius therefore has a lower bound of 1 mm and **no upper bound**; 15 mm is not a maximum. These implementation bounds are engineering assumptions.
 
-Collocation points are independent of measurement samples. The current sampler mixes global Latin hypercube points with edge points, and adds damage-focused samples later in inversion. Edge points enforce the PDE, not a boundary-condition loss. This mixture and adaptive refresh are engineering extensions; the supplied manuscript describes independent LHS collocation and does not establish these additions. Sampling neighborhoods use normalized coordinates and need not be physical circles on a rectangular plate, whereas the density masks preserve the physical aspect ratio.
+Collocation points are independent of measurements. With `COLLOCATION="lhs"`, each model draws Latin hypercube samples at construction and keeps them during optimization. The refinement model starts with a fresh draw. The optional L-BFGS step holds its selected subset fixed across line searches.
+
+The default `mixed` mode first draws approximately 80% global Latin hypercube points and 20% spatial edge points. Once radii are released, about 60% of points focus on candidate neighborhoods. Refinement increases that share to about 80%. A gate above 0.001 makes a site eligible for sampling. This cutoff has no role in classifying defects. If no gate qualifies, the sampler draws global points instead. Focused offsets preserve physical aspect ratio and are clipped at the plate edges. Edge points enforce the PDE only. These mixtures and refresh steps are engineering extensions.
+
+An Adam epoch uses the ceiling of the larger of the data and collocation counts divided by the batch size. Each update draws the two groups separately. A group that fits in the batch is used in full. A larger group is sampled with replacement. The last logged epoch means therefore differ in scope from displacement RMSE evaluated after optimization.
 
 ## Interpreting results
 

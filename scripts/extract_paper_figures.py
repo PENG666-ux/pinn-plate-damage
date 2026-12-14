@@ -11,16 +11,32 @@ from pathlib import Path
 
 
 FIGURES = (
-    (2, 6, "docs/figures/figure-02-stage-i.jpg",
-     "Architecture and training workflow of the Stage-I PINN-TL model."),
-    (3, 8, "docs/figures/figure-03-inversion.jpg",
-     "Architecture and trainable-parameter flow of the U-PINN model for damage inference."),
-    (7, 12, "damage.png",
-     "Damage evolution during the training process, with three snapshots "
-     "shown for each case at different training iterations."),
-    (8, 13, "result_1.png",
-     "Optimization trajectories and convergence of the identified damage "
-     "parameters under different damage cases."),
+    (
+        2,
+        6,
+        "docs/figures/figure-02-stage-i.jpg",
+        "Architecture and training workflow of the Stage-I PINN-TL model.",
+    ),
+    (
+        3,
+        8,
+        "docs/figures/figure-03-inversion.jpg",
+        "Architecture and trainable-parameter flow of the U-PINN model for damage inference.",
+    ),
+    (
+        7,
+        12,
+        "damage.png",
+        "Damage evolution during the training process, with three snapshots "
+        "shown for each case at different training iterations.",
+    ),
+    (
+        8,
+        13,
+        "result_1.png",
+        "Optimization trajectories and convergence of the identified damage "
+        "parameters under different damage cases.",
+    ),
 )
 
 
@@ -68,20 +84,26 @@ def extract(pdf_path: Path, output_root: Path) -> dict:
                     pixmap = fitz.Pixmap(fitz.csRGB, pixmap)
                 target.write_bytes(pixmap.tobytes("png"))
                 conversion = "Embedded image decoded to lossless PNG; no resizing or redrawing."
-            records.append({
-                "figure": number, "pdf_page": page_number, "path": relative_path,
-                "caption": caption, "xref": xref,
-                "width_px": pixmap.width, "height_px": pixmap.height,
-                "source_image_sha256": sha256(original["image"]),
-                "asset_sha256": sha256(target.read_bytes()),
-                "conversion": conversion,
-                "evidence": "Paper-reported figure; not an output of a repository run.",
-            })
+            records.append(
+                {
+                    "figure": number,
+                    "pdf_page": page_number,
+                    "path": relative_path,
+                    "caption": caption,
+                    "xref": xref,
+                    "width_px": pixmap.width,
+                    "height_px": pixmap.height,
+                    "source_image_sha256": sha256(original["image"]),
+                    "asset_sha256": sha256(target.read_bytes()),
+                    "conversion": conversion,
+                    "evidence": "Paper-reported figure; not an output of a repository run.",
+                }
+            )
     manifest = {
         "source": "PAPER.pdf supplied for this project",
         "manuscript_title": "U-PINN: Damage inference in thin-plate structures from "
-                            "sparse UGW sensor data using a two-stage "
-                            "physics-informed neural network",
+        "sparse UGW sensor data using a two-stage "
+        "physics-informed neural network",
         "source_pdf_sha256": sha256(pdf_bytes),
         "figures": records,
     }
@@ -94,13 +116,14 @@ def main() -> None:
     """Regenerate assets from a local copy of the supplied manuscript."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pdf", type=Path, required=True)
-    parser.add_argument("--output-root", type=Path,
-                        default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output-root", type=Path, default=Path("private/figure-review"))
     args = parser.parse_args()
     manifest = extract(args.pdf, args.output_root)
     for figure in manifest["figures"]:
-        print(f"Figure {figure['figure']} (PDF p. {figure['pdf_page']}): "
-              f"{figure['path']} [{figure['width_px']} x {figure['height_px']}]")
+        print(
+            f"Figure {figure['figure']} (PDF p. {figure['pdf_page']}): "
+            f"{figure['path']} [{figure['width_px']} x {figure['height_px']}]"
+        )
 
 
 if __name__ == "__main__":

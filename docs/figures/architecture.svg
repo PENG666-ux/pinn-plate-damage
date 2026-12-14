@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="architecture-title architecture-desc" font-family="Arial, Helvetica, sans-serif">
+<title id="architecture-title">Wavefield and damage model</title>
+<desc id="architecture-desc">A shared wavefield network fits measured displacement while its derivatives and circular mass masks enter the plate residual, constraining candidate centers, radii and gates.</desc>
+<defs>
+<marker id="architecture-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#465C70"/></marker>
+<marker id="architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#0F4D92"/></marker>
+<marker id="architecture-arrow-link" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#3775BA"/></marker>
+</defs>
+<rect width="960" height="600" fill="#FFFFFF"/>
+<text x="40" y="64" text-anchor="start" font-size="28" font-weight="700" fill="#4D4D4D">Wavefield and damage model</text>
+<text x="920" y="60" text-anchor="end" font-size="12" font-weight="700" fill="#465C70">U-PINN    /    ARCHITECTURE</text>
+<path class="edge" data-from="architecture-data" data-to="architecture-loss" d="M132 116 V96 Q132 88 140 88 H812 Q820 88 820 96 V116" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-data" data-to="architecture-mlp" d="M224 156 H272" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-points" data-to="architecture-mlp" d="M224 268 H272" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-mlp" data-to="architecture-loss" d="M496 156 H716" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-mlp" data-to="architecture-ad" d="M496 268 H536" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-ad" data-to="architecture-loss" d="M676 268 H716" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-points" data-to="architecture-masks" d="M132 308 V348" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-masks" data-to="architecture-loss" d="M676 372 H688 Q696 372 696 364 V316 Q696 308 704 308 H716" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-masks" data-to="architecture-loss" d="M676 408 H716" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<path class="edge" data-from="architecture-loss" data-to="architecture-export" d="M820 436 V472" fill="none" stroke="#465C70" stroke-width="1.6" marker-end="url(#architecture-arrow)"/>
+<g id="architecture-PREDICTION" class="label">
+<rect x="560" y="128" width="96" height="20" rx="0" stroke="none" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="608" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#465C70">PREDICTION</text>
+</g>
+<g id="architecture-data" class="node">
+<rect x="40" y="116" width="184" height="80" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<path d="M48 156 H52 Q56 156 60 148 Q64 140 68 156 Q72 176 76 156 Q80 124 84 156 Q88 192 92 156 Q96 144 100 156 H104" fill="none" stroke="#465C70" stroke-width="2"/>
+<text x="164" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Observations</text>
+<text x="164" y="176" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">t, x, y, u</text>
+</g>
+<g id="architecture-points" class="node">
+<rect x="40" y="228" width="184" height="80" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<circle cx="60" cy="256" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="72" cy="244" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="88" cy="252" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="108" cy="252" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="64" cy="276" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="80" cy="268" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="100" cy="272" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="108" cy="288" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="84" cy="292" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="72" cy="288" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<circle cx="100" cy="244" r="2" fill="#465C70" stroke="#465C70" stroke-width="0"/>
+<text x="168" y="256" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Collocation</text>
+<text x="168" y="276" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">points</text>
+<text x="168" y="296" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">t, x, y</text>
+</g>
+<g id="architecture-mlp" class="node">
+<rect x="272" y="116" width="224" height="192" rx="8" stroke="#0F4D92" stroke-width="2" fill="#EDF5FD"/>
+<text x="384" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="#0F4D92">Wavefield MLP</text>
+<g aria-hidden="true"><path d="M312 184 C336 184 332 172 356 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 184 C336 184 332 196 356 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 184 C336 184 332 224 356 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 184 C336 184 332 248 356 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 212 C336 212 332 172 356 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 212 C336 212 332 196 356 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 212 C336 212 332 224 356 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 212 C336 212 332 248 356 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 240 C336 240 332 172 356 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 240 C336 240 332 196 356 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 240 C336 240 332 224 356 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M312 240 C336 240 332 248 356 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 172 C380 172 376 172 400 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 172 C380 172 376 196 400 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 172 C380 172 376 224 400 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 172 C380 172 376 248 400 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 196 C380 196 376 172 400 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 196 C380 196 376 196 400 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 196 C380 196 376 224 400 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 196 C380 196 376 248 400 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 224 C380 224 376 172 400 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 224 C380 224 376 196 400 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 224 C380 224 376 224 400 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 224 C380 224 376 248 400 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 248 C380 248 376 172 400 172" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 248 C380 248 376 196 400 196" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 248 C380 248 376 224 400 224" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M356 248 C380 248 376 248 400 248" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M400 172 C424 172 424 212 448 212" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M400 196 C424 196 424 212 448 212" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M400 224 C424 224 424 212 448 212" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<path d="M400 248 C424 248 424 212 448 212" fill="none" stroke="#8A9CAD" stroke-width="1"/>
+<circle cx="312" cy="184" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="312" cy="212" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="312" cy="240" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="356" cy="172" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="356" cy="196" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="356" cy="224" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="356" cy="248" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="400" cy="172" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="400" cy="196" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="400" cy="224" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="400" cy="248" r="8" fill="#FFFFFF" stroke="#0F4D92" stroke-width="1.5"/>
+<circle cx="448" cy="212" r="8" fill="#0F4D92" stroke="#0F4D92" stroke-width="1.5"/></g>
+<text x="384" y="288" text-anchor="middle" font-size="16" font-weight="400" fill="#0F4D92">tanh   ·   float64</text>
+</g>
+<g id="architecture-ad" class="node">
+<rect x="536" y="228" width="140" height="80" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#FFFFFF"/>
+<text x="608" y="260" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Autodiff</text>
+<text x="608" y="288" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">∂²û/∂t²,   ∇⁴û</text>
+</g>
+<g id="architecture-masks" class="node">
+<rect x="40" y="348" width="636" height="88" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#FFFFFF"/>
+<rect x="56" y="360" width="100" height="64" rx="4" stroke="#CCD7E2" stroke-width="1.4" fill="#F6F8FB"/>
+<circle cx="104" cy="392" r="24" fill="#EDF5FD" stroke="#CCD7E2" stroke-width="1.5"/>
+<circle cx="104" cy="392" r="16" fill="#CCD7E2" stroke="#8A9CAD" stroke-width="1.5"/>
+<circle cx="104" cy="392" r="8" fill="#8A9CAD" stroke="#8A9CAD" stroke-width="1.5"/>
+<path d="M104 392 H128 M100 392 H108 M104 388 V396" fill="none" stroke="#4D4D4D" stroke-width="1.5"/>
+<text x="172" y="384" text-anchor="start" font-size="16" font-weight="700" fill="#4D4D4D">Circular candidate masks</text>
+<text x="172" y="412" text-anchor="start" font-size="16" font-weight="400" fill="#4D4D4D">Centers, radii and gates</text>
+<path d="M392 364 V420" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<text x="532" y="384" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Effective areal density</text>
+<text x="532" y="412" text-anchor="middle" font-size="20" font-weight="400" fill="#4D4D4D">σ* = σ₀ + ∑ αᵢ Δσᵢ Sᵢ</text>
+</g>
+<g id="architecture-loss" class="node">
+<rect x="716" y="116" width="204" height="320" rx="8" stroke="#0F4D92" stroke-width="2" fill="#EDF5FD"/>
+<text x="820" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#0F4D92">WEIGHTED LOSS</text>
+<text x="820" y="172" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Data fit</text>
+<text x="820" y="196" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">MSE(û, u)</text>
+<path d="M736 216 H900" fill="none" stroke="#8A9CAD" stroke-width="1.4"/>
+<text x="820" y="252" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Plate residual</text>
+<text x="820" y="280" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">σ* ∂²û/∂t² + D ∇⁴û</text>
+<text x="820" y="308" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">Mean square</text>
+<path d="M736 340 H900" fill="none" stroke="#8A9CAD" stroke-width="1.4"/>
+<text x="820" y="376" text-anchor="middle" font-size="16" font-weight="700" fill="#4D4D4D">Penalties</text>
+<text x="820" y="404" text-anchor="middle" font-size="16" font-weight="400" fill="#4D4D4D">Radius and gate</text>
+</g>
+<g id="architecture-export" class="node">
+<rect x="40" y="472" width="880" height="52" rx="8" stroke="#8A9CAD" stroke-width="1.4" fill="#F6F8FB"/>
+<text x="60" y="504" text-anchor="start" font-size="16" font-weight="700" fill="#4D4D4D">After optimization</text>
+<path d="M224 484 V512" fill="none" stroke="#8A9CAD" stroke-width="1.4"/>
+<text x="248" y="504" text-anchor="start" font-size="16" font-weight="400" fill="#4D4D4D">Wavefield predictions</text>
+<path d="M440 484 V512" fill="none" stroke="#8A9CAD" stroke-width="1.4"/>
+<text x="464" y="504" text-anchor="start" font-size="16" font-weight="400" fill="#4D4D4D">Candidate centers, radii and gates</text>
+<path d="M736 484 V512" fill="none" stroke="#8A9CAD" stroke-width="1.4"/>
+<text x="760" y="504" text-anchor="start" font-size="16" font-weight="400" fill="#4D4D4D">Checkpoint</text>
+</g>
+<path d="M40 540 H920" fill="none" stroke="#CCD7E2" stroke-width="1.4"/>
+<text x="40" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">u   observation</text>
+<text x="200" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">û   prediction</text>
+<text x="356" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">D   bending rigidity</text>
+<text x="568" y="564" text-anchor="start" font-size="12" font-weight="700" fill="#465C70">Sᵢ   smooth mask</text>
+<text x="920" y="564" text-anchor="end" font-size="12" font-weight="700" fill="#465C70">t, x, y   normalized inputs</text>
+</svg>

@@ -1,0 +1,21 @@
+{
+  "purpose": "Engineering execution smoke test only",
+  "damage_present": false,
+  "damaged_folder_is_identical_to_healthy": true,
+  "formula": "u=sin(pi*x)*sin(pi*y)*cos(omega_star*t)",
+  "boundary_condition": "Simply supported analytic mode; not a paper experiment",
+  "omega_star": 3.0515364331242036,
+  "rows_per_dataset": 425,
+  "material": {
+    "young_modulus_pa": 69000000000.0,
+    "poisson_ratio": 0.33,
+    "density_kg_m3": 2700.0,
+    "thickness_m": 0.001
+  },
+  "physical_scales": {
+    "x_m": 0.3,
+    "y_m": 0.3,
+    "t_s": 0.009
+  },
+  "shared_displacement_scale": "Arbitrary common unit amplitude for both files"
+}

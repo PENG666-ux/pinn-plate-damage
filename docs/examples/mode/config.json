@@ -1,0 +1,109 @@
+{
+  "settings": {
+    "F_IN": 3,
+    "F_OUT": 1,
+    "WIDTH": 24,
+    "DEPTH": 3,
+    "W_INIT": "xavier",
+    "B_INIT": "zeros",
+    "ACTIVATION": "tanh",
+    "LAAF": false,
+    "LR_NET": 0.001,
+    "LR_DAMAGE": 0.001,
+    "LR_DAMAGE_FINE": 0.0005,
+    "LR_DAMAGE_REFINE": 0.0001,
+    "LR_TRANSFER": 0.0001,
+    "LR_INVERSE_NET": 5e-05,
+    "F_SCL": "minmax",
+    "E": 69000000000.0,
+    "NU": 0.33,
+    "RHO0": 2700.0,
+    "H_PLATE": 0.001,
+    "X_PHYSICAL": 0.3,
+    "Y_PHYSICAL": 0.3,
+    "T_PHYSICAL": 0.009,
+    "DELTA_SIGMA": 300.0,
+    "BETA": 100.0,
+    "K_MAX": 3,
+    "INIT_POSITIONS": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.3,
+        0.7
+      ],
+      [
+        0.7,
+        0.3
+      ]
+    ],
+    "INIT_RADII_MM": [
+      3.0,
+      6.0,
+      9.0
+    ],
+    "INIT_ALPHA": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "W_PDE": 0.001,
+    "W_DATA_S1": 1.0,
+    "W_DATA_S2": 1.0,
+    "W_DATA_S3": 1.0,
+    "W_REG_R_S2": 0.001,
+    "W_REG_G_S2": 0.0001,
+    "W_REG_R_S3": 0.001,
+    "W_REG_G_S3": 0.0001,
+    "N_PDE": 256,
+    "PDE_LBFGS_SUBSET": 256,
+    "GRID_SIZE": 15,
+    "N_TIME_POINTS": 80,
+    "SAMPLING_TOL": 0.01,
+    "S1_ADAM_EPOCHS": 400,
+    "S1_LBFGS_EPOCHS": 12,
+    "FINETUNE_EPOCHS": 1000,
+    "S2_EPOCHS": 6,
+    "S3_EPOCHS": 2,
+    "ADAPTIVE_UPDATE_INTERVAL": 500,
+    "S2_EARLY_PHASE": 3,
+    "F_MNTR": 25,
+    "R_SEED": 1234,
+    "PRETRAIN_X_PHYSICAL": null,
+    "PRETRAIN_Y_PHYSICAL": null,
+    "PRETRAIN_T_PHYSICAL": null,
+    "COLLOCATION": "lhs",
+    "SAMPLING": "all",
+    "PRETRAIN_SAMPLING": "all",
+    "BATCH_SIZE": 512,
+    "LBFGS_MAX_ITER": 20
+  },
+  "run": {
+    "device": "cpu",
+    "smoke": false,
+    "plots": true,
+    "python": "3.10.19",
+    "torch": "2.6.0+cu124",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "pandas": "2.3.3",
+    "cuda": "12.4",
+    "inputs": {
+      "damaged": {
+        "unique_rows": 425,
+        "used_rows": 425,
+        "used_receivers": 25,
+        "used_sha256": "e0e89e00dc216032f3905abe8b311cb2979eb5cb5f00764f8beeabcbd4498993"
+      },
+      "healthy": {
+        "unique_rows": 425,
+        "used_rows": 425,
+        "used_receivers": 25,
+        "used_sha256": "e0e89e00dc216032f3905abe8b311cb2979eb5cb5f00764f8beeabcbd4498993"
+      }
+    }
+  },
+  "data_convention": "Normalized t,x,y in [0,1]. Measured cases share the intact response scale."
+}

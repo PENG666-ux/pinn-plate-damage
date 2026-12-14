@@ -1,154 +1,132 @@
-# Quick start
+# Installation and experiments
+
+[Overview](../README.md) · [中文指南](zh.md) · [API](api.md) · [Equations](method.md)
 
 ## Installation
 
-Use Python 3.10 or later and run commands from the repository root:
+Run these commands from a checkout of the revision you want to use. Python 3.10 and 3.12 are the CI targets.
 
-~~~bash
+```bash
 python -m venv .venv
-~~~
+```
 
-Activate the environment using the command for your shell:
+Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in bash. Install a [PyTorch wheel](https://pytorch.org/get-started/locally/) suited to the machine first if you need a specific GPU build. A CPU environment can use the following commands.
 
-~~~powershell
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-~~~
+```bash
+python -m pip install --upgrade pip
+python -m pip install "torch>=2.6" --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e .
+plate-train --help
+plate-predict --help
+```
 
-~~~bash
-# Linux/macOS
-source .venv/bin/activate
-~~~
+The package exposes `pinn_plate_damage`. The original source commands `python -m src.main`, `python src/main.py` and `python -m src.predict` work from the repository root with `python -m pip install -r requirements.txt`. Select `--device cpu`, `cuda` or `auto`. An explicit CUDA request fails if unavailable. Auto selects CUDA when available and otherwise uses CPU.
 
-Install dependencies:
+## First run
 
-~~~bash
-python -m pip install -r requirements.txt
-~~~
+```bash
+python scripts/generate_demo.py --output data/demo
+plate-train --healthy data/demo/healthy --damaged data/demo/damaged --output results/demo --device cpu --smoke --plots
+plate-predict --checkpoint results/demo/stage3_final_model.pth --input data/demo/damaged/mode.csv --output results/query --device cpu --plots
+```
 
-CPU execution is supported. CUDA is optional; <code>--device auto</code> chooses an available CUDA device or falls back to CPU. Reported timings from the paper are not supplied as runtime promises for this implementation.
+The generator writes an analytic simply supported **healthy** plate mode to both folders. The identical-data warning is expected here. Its metadata includes the physical scales, material constants and dimensionless frequency. Generate into an empty folder when changing demo settings. With `--smoke` the default 200 rows per role reduce to 36 training rows, while the prediction example queries all 200 rows. The two RMSE values therefore have different scopes.
+
+For a longer analytic example with an archived figure, see [the modal control](examples/mode/README.md). For a small custom schedule without smoke overrides, use [tiny.json](../configs/tiny.json). Both budgets serve software evaluation.
 
 ## Data contract
 
-Each data folder contains one or more CSV files with headers:
+Supply a folder of UTF-8 CSV files per role. Only direct children with a `.csv` extension are read. The following rows illustrate the schema.
 
-~~~csv
+```csv
 t,x,y,u
-0.000000,0.100000,0.200000,0.012000
-0.500000,0.100000,0.200000,-0.008000
-~~~
+0.0,0.1,0.2,0.012
+0.5,0.1,0.2,-0.008
+```
 
-This is a schema illustration, not a training dataset.
-
-| Column | Meaning | Required convention |
+| Column | Input | Physical reconstruction |
 |---|---|---|
-| t | Normalized time | $(t_{\mathrm{physical}}-t_{\min})/L_t$, within [0,1] |
-| x | Normalized x coordinate | $(x_{\mathrm{physical}}-x_{\min})/L_x$, within [0,1] |
-| y | Normalized y coordinate | $(y_{\mathrm{physical}}-y_{\min})/L_y$, within [0,1] |
-| u | Normalized out-of-plane displacement | One common amplitude scale, $u_{\mathrm{physical}}/U$ |
+| `t` | Normalized time in [0,1] | $t_0 + L_t t$ in seconds |
+| `x`, `y` | Normalized coordinates in [0,1] | $x_0 + L_x x$, $y_0 + L_y y$ in meters |
+| `u` | Normalized transverse displacement | $Uu$ in the original displacement unit |
 
-Use **one shared coordinate origin, time origin, and set of scales** for simulation, healthy, and damaged folders. In particular:
+Keep the plate origin, trigger, time window and displacement scale fixed across healthy and damaged measurements. A practical $U$ is the maximum absolute displacement in the healthy training data. Require $U>0$. A damaged trace may exceed one in magnitude. Independent per-trace scaling would remove relative amplitude information. Never infer the plate dimensions from the outermost sparse receivers.
 
-- Do not independently min–max normalize each folder.
-- Do not independently normalize each sensor waveform to unit amplitude; this discards relative amplitude information needed by the inverse problem.
-- Fit any data-derived scaling using training observations and reuse it for validation and inversion.
-- Preserve preprocessing records: units, coordinate and time origins, scale factors, alignment, filtering, and selected time window.
-- Use only aligned, comparable wavefield observations. Do not mix seconds and microseconds or meters and millimeters in a column.
-- Avoid distributing repeated measurements of the same damage configuration across training and test subsets when comparing localization performance.
+Align traces, document filtering and window selection, and retain origins and $U$ with the dataset. The loader performs no filtering or physical unit inference. It checks row structure, unique headers, numeric finite values and coordinate ranges. Extra named columns are ignored. Exact duplicate observations collapse. Conflicting values at one `t,x,y` raise an error, so aggregate aligned repeats deliberately or keep scans in separate cases.
 
-Set the corresponding physical lengths and time span in <code>src/config.py</code>: <code>X_PHYSICAL</code>, <code>Y_PHYSICAL</code> in meters and <code>T_PHYSICAL</code> in seconds. The CSV loader does not infer the physical units or perform signal filtering/alignment. Save the physical origins and amplitude scale alongside your dataset so predictions can be converted back to measurement units.
+By default **all unique rows** are used. `SAMPLING="grid"` selects nearby observed receivers for a regular target grid, then at most `N_TIME_POINTS` ordered times per selected receiver. This can omit sensors. The manifest gives the retained counts. `PRETRAIN_SAMPLING` handles the simulation separately. The default smoke budget uses grid reduction for both.
 
-Spatially sparse measurements do not need to form a complete Cartesian grid. The pipeline reduces long time series per actual receiver location rather than inventing missing measurements.
+## Configure a study
 
-## Synthetic execution check
+Copy [configs/example.json](../configs/example.json) to `configs/plate.local.json` and edit the copy. The file is a flat object containing a subset of the uppercase settings. The loader rejects unknown and duplicate keys. [Defaults](../src/config.py) apply first, followed by the JSON, then the smoke budget if requested. `--seed` overrides `R_SEED`.
 
-Generate the fixture and run the reduced CPU configuration:
+| Parameters | Interpretation |
+|---|---|
+| `E`, `NU`, `RHO0`, `H_PLATE` | Young's modulus (Pa), Poisson ratio, bulk density (kg/m³) and thickness (m) |
+| `X_PHYSICAL`, `Y_PHYSICAL`, `T_PHYSICAL` | Physical spans of the measurement coordinates in m, m and s |
+| `PRETRAIN_X_PHYSICAL`, `PRETRAIN_Y_PHYSICAL`, `PRETRAIN_T_PHYSICAL` | Optional spans for healthy simulation data. Each null value inherits its target counterpart |
+| `DELTA_SIGMA`, `BETA` | Prescribed positive areal-density increment (kg/m²) shared by candidates and dimensionless sharpness for distances divided by $L_x$ |
+| `K_MAX`, `INIT_POSITIONS`, `INIT_RADII_MM`, `INIT_ALPHA` | One normalized center, physical radius and gate per candidate. Coordinates must lie in (0.04,0.96), radii above 1 mm and gates in (0,1) |
+| `WIDTH`, `DEPTH`, `LAAF` | Hidden width, number of hidden layers and optional trainable hidden activation scales |
+| `COLLOCATION`, `N_PDE`, `BATCH_SIZE` | `lhs` for fixed Latin hypercube samples per model or `mixed` for edge and adaptive samples, point count, and Adam batch size |
+| `S1_ADAM_EPOCHS`, `S1_LBFGS_EPOCHS`, `FINETUNE_EPOCHS` | Direct fitting or pretraining, optional healthy L-BFGS refinement (0 disables), and transfer duration |
+| `S2_EARLY_PHASE`, `S2_EPOCHS`, `S3_EPOCHS` | Fixed-radius epochs, total joint epochs including that prefix, and damage-only epochs. Leave at least one joint epoch after releasing radii |
+| `LR_*`, `W_*`, `F_MNTR` | Learning rates, objective weights and history logging interval |
 
-~~~bash
-python scripts/generate_demo.py --output data/demo
-python -m src.main --healthy data/demo/healthy --damaged data/demo/damaged --output results/demo --device cpu --smoke
-~~~
+Calibrate the mass increment independently. Its scale interacts with the gates and mask width. The example values are assumptions. Never substitute the archived table of experimental results for a calibration dataset.
 
-Both folders contain the **same healthy analytic mode**. “Damaged” is a folder-role label, not a claim of a synthetic defect. The smoke run uses a small network, few independent collocation points, and only a few optimizer steps. It checks that the complete pipeline runs and writes artifacts. It cannot establish optimization convergence, accurate damage inference, or false-positive rejection.
+## Training with measurements
 
-To exercise the optional transfer branch with the same execution fixture:
+For direct fitting, use the full healthy dataset followed by the damaged case.
 
-~~~bash
-python -m src.main --pretrain data/demo/healthy --healthy data/demo/healthy --damaged data/demo/damaged --output results/demo-transfer --device cpu --smoke
-~~~
+```bash
+plate-train --config configs/plate.local.json --healthy data/healthy --damaged data/case-a --output results/direct --plots
+```
 
-Using identical data in both healthy roles checks the transfer code path only; it does not demonstrate simulation-to-experiment adaptation.
+For simulation transfer, fit a simulated healthy field first, then adapt the final hidden layer and output layer on healthy measurements.
 
-## Training with your observations
+```bash
+plate-train --config configs/plate.local.json --pretrain data/simulation --healthy data/healthy --damaged data/case-a --output results/transfer --plots
+```
 
-For a healthy baseline learned directly from measurements:
+The simulation can use its own recorded normalization spans. Only network parameters are copied. The material model remains common. Recheck the suitability of transfer when changing the simulated time window or geometry.
 
-~~~bash
-python -m src.main --healthy data/healthy --damaged data/damaged --output results/experiment --device auto
-~~~
+For a new case on the same plate, reuse the **healthy measurement** checkpoint. Keep the network, material, dimensions, time span, origins, preprocessing and healthy amplitude scale compatible. The last three are external dataset records. A checkpoint alone cannot verify them.
 
-For the paper's simulation-to-experiment workflow:
+```bash
+plate-train --config configs/plate.local.json --baseline results/transfer/stage1_model.pth --damaged data/case-b --output results/case-b --plots
+```
 
-~~~bash
-python -m src.main --pretrain data/simulation --healthy data/healthy --damaged data/damaged --output results/transfer --device auto --plots
-~~~
-
-The optional <code>--pretrain</code> argument identifies healthy simulation CSV files. The subsequent healthy phase fine-tunes the network's final hidden and output layers. Without it, the healthy phase trains the full network directly and skips that transfer step.
-
-Both invocations then run Stage II: gates/centers with fixed radii, gates/centers/radii, and finally damage-only refinement with the complete network frozen. Network learning rates are smaller than damage learning rates during the first two inversion sub-stages.
-
-The script entry point <code>python src/main.py</code> accepts the same arguments. Use <code>--seed</code> to record a different random seed; matching a seed does not guarantee identical GPU behavior across environments. Inspect the current interface with:
-
-~~~bash
-python -m src.main --help
-~~~
+This skips Stage I. Avoid using a simulation-only checkpoint as a calibrated measurement baseline. A saved smoke baseline can only be reused in smoke mode.
 
 ## Outputs
 
-All run artifacts are placed beneath <code>--output</code>:
+Use a **new or empty** `--output` directory. Existing runs are never merged. A failed run may leave intermediate checkpoints. The CLI writes `metrics.json` last. For a repeated study, save the `settings` object from `config.json` as a flat JSON file and pass that file to `--config`. Always record the code revision and the external preprocessing details.
 
-| File | Contents |
+| Training file | Contents |
 |---|---|
-| config.json | Resolved run settings, including smoke overrides |
-| metrics.json | Run diagnostics and inferred candidate parameters |
-| pretrain_model.pth | Healthy simulation model, only when pretraining is requested |
-| stage1_model.pth | Healthy model after direct fitting or transfer |
-| stage2_model.pth | Model after the first two inversion sub-stages |
-| stage3_final_model.pth | Final model after damage-only refinement |
-| damage_params_final.npz | Final candidate parameters |
-| stage1_loss.png, stage2_loss.png, stage3_loss.png | Loss curves, enabled with <code>--plots</code> |
-| pretrain_loss.png | Pretraining loss curve, when pretraining and plotting are enabled |
-| damage_estimate.png | Candidate estimate diagnostic, enabled with <code>--plots</code> |
+| `config.json` | Resolved settings, runtime versions, data counts and SHA-256 of ordered training rows in little-endian float64 `t,x,y,u` order |
+| `pretrain_model.pth` | Optional simulation checkpoint |
+| `stage1_model.pth` | Healthy measured baseline, omitted on reuse |
+| `stage2_model.pth` | End of joint inversion with released radii |
+| `stage3_final_model.pth` | End of network-frozen refinement |
+| `damage_params_final.npz` | Raw parameters and transformed `alpha`, normalized `x_i,y_i`, radius `r_i` in m and `r_i_norm` divided by $L_x$ |
+| `metrics.json` | Training displacement RMSE, last Adam epoch means and every candidate, including relative coordinates and radii in mm |
+| `*_loss.png`, `candidate_history.png`, `damage_estimate.png`, `wavefield_fit.png` | Optional diagnostics for available phases, geometry and fit |
 
-The filenames retain earlier implementation stage numbering: “stage1” is scientific Stage I, “stage2” includes the first two scientific Stage II sub-stages, and “stage3” is Stage II's final network-frozen sub-stage.
+Scientific Stage II spans the files numbered 2 and 3. `main_*` denotes the largest gate for backward compatibility. Inspect every candidate. Coordinates in mm are relative to the domain origin.
 
-In the NPZ output, <code>x_i</code> and <code>y_i</code> are normalized centers, <code>r_i</code> is physical radius in meters, and <code>r_i_norm</code> is radius divided by <code>X_PHYSICAL</code>. The JSON candidate entries additionally report centers and radii in millimeters. Center distances are measured from the normalized domain's physical origin; add any nonzero physical origin when mapping them into the original specimen coordinate system.
+## Checkpoint queries
 
-A data-fit RMSE from training observations must not be labeled a held-out score. Ground-truth localization errors are not computed merely by fitting waveforms. Record all active and inactive candidates, and use a predefined matching rule if comparing multiple inferred defects with known geometry.
+```bash
+plate-predict --checkpoint results/case-b/stage3_final_model.pth --input data/queries.csv --output results/queries --batch-size 4096 --device cpu
+```
 
-## Configuration
+The query CSV requires `t,x,y`. Optional `u` enables input-point MAE, RMSE and `--plots`. Row order and repeats are preserved in `predictions.csv`. The columns `u_pred` and `sigma_kg_m2` give normalized displacement and effective areal density. Stage I yields a constant healthy density and an empty candidate list. No training data or settings file is needed. Use only trusted checkpoints.
 
-Edit <code>src/config.py</code> before a non-smoke experiment:
+## Troubleshooting
 
-- Material parameters: <code>E</code>, <code>NU</code>, <code>RHO0</code>, <code>H_PLATE</code>.
-- Physical coordinate and time scales: <code>X_PHYSICAL</code>, <code>Y_PHYSICAL</code>, <code>T_PHYSICAL</code>.
-- Density increment and boundary profile: <code>DELTA_SIGMA</code> in kg/m² and <code>BETA</code> applied to distances divided by <code>X_PHYSICAL</code>.
-- Candidate count and initialization: <code>K_MAX</code>, <code>INIT_POSITIONS</code>, <code>INIT_RADII_MM</code>, <code>INIT_ALPHA</code>. Keep all candidate arrays the same length; initial centers are in normalized coordinates and radii are in millimeters.
-- Network width/depth, data/collocation batch sizes, loss weights, learning rates, and training durations.
-
-The original paper does not completely specify several of these settings. The configured density increment, optimizer choices, sampling mixtures, and durations should be treated as assumptions until calibrated. The implemented position mapping restricts centers to normalized coordinates (0.04,0.96); radii are greater than 1 mm without a finite upper bound. These bounds are fixed in the parameter mappings in <code>src/pinn.py</code>, rather than inferred from the supplied measurements. For the full list, see [paper_alignment.md](paper_alignment.md).
-
-Checkpoints use format version 2 and retain network weights, layer sizes, damage parameters, physical constants, fixed input bounds, loss weights, and histories. They support stage transfer and weights-only loading; legacy checkpoints without physical metadata are rejected. They do **not** store optimizer state or random-generator state and do not provide exact training resumption. External physical origins, amplitude scaling, and signal-preprocessing provenance remain part of the dataset records, not inferred checkpoint metadata.
-
-Changing the architecture or material constants and then loading an old checkpoint is not a new calibrated experiment. Re-run training when the intended physical setup changes.
-
-## Verification
-
-Run the mathematical and workflow checks:
-
-~~~bash
-python -m pip install pytest
-python -m pytest -q
-~~~
-
-Then run the smoke commands above. Automated checks and finite smoke outputs establish software behavior. Experimental reproduction still requires the original signals, complete settings, and independently evaluated reference damage geometry.
+- **Out of memory** — Reduce `BATCH_SIZE` for Adam or `PDE_LBFGS_SUBSET` for L-BFGS. L-BFGS still uses all retained observations. Disable it with `S1_LBFGS_EPOCHS=0` if needed.
+- **Non-finite loss or gradients** — Check units, scales, data quality and learning rates. Keep double precision for fourth derivatives.
+- **Identical inputs** — Expected for the demo. For measurements, verify that the folders and preprocessing really represent distinct cases.
+- **Legacy checkpoint rejected** — Use a trusted version 2 artifact with physical metadata. The optimizer and RNG state are absent, so exact training resumption is unavailable.

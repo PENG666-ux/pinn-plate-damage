@@ -17,19 +17,19 @@ The workflow JPGs retain the exact embedded JPEG bytes. The two root PNG files d
 
 The [manifest](figures/manifest.json) records the source PDF SHA-256, source figure number, physical PDF page, PDF image object, image dimensions, original-image hash, and committed-asset hash. The PDF itself and local filesystem paths are not stored in this repository.
 
-To rebuild these assets from your local copy of the same manuscript, install the optional documentation dependency and run from the repository root:
+If you have permission and the same PDF, use an isolated destination to inspect the extracted assets before changing any tracked file.
 
 ```bash
 python -m pip install pymupdf
-python scripts/extract_paper_figures.py --pdf /path/to/PAPER.pdf
+python scripts/extract_paper_figures.py --pdf /path/to/PAPER.pdf --output-root private/figure-review
 ```
 
 The script checks the expected figure captions and page layout before extraction. For a revised manuscript, first verify the page mapping and update the extraction specification as needed. PyMuPDF is not required for model training or viewing the committed figures.
 
-## Replacement map
+## New implementation figures
 
-- The previous `damage.png` was a five-panel perspective illustration, rather than the manuscript's three-case Figure 7. It has been replaced by the original Figure 7.
-- The previous `result_1.png` was a “true damage / simulation / PINN prediction” montage that does not occur in the supplied manuscript. Its filename is retained, but its content and README caption now explicitly refer to Figure 8's parameter convergence. It is not presented as a replacement experiment or a three-panel prediction result.
-- `src/plot.py` continues to create diagnostics from an actual run beneath `--output`. Those generated diagnostics are separate from the manuscript assets shown in the README.
+The editable [architecture](figures/architecture.svg) and [workflow](figures/workflow.svg) diagrams describe the current code. The network symbol omits the literal hidden layer count and width. See the [diagram style guide](figures/style-guide.md).
 
-Interpret the figures together with the [paper alignment notes](paper_alignment.md) and [method description](method.md), including the equivalent areal-density model and the limits of the attached-mass experiments.
+The [wavefield fit](figures/mode-fit.png) is a saved diagnostic from a [synthetic control](examples/mode/README.md). It uses no manuscript image or measurement data. Its configuration, input-generation metadata and metrics accompany it.
+
+The code license applies to software. Keep source attribution with archived manuscript figures and confirm the rights for any further distribution.

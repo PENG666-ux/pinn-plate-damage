@@ -1,21 +1,13 @@
-# Input CSV schema
+# Input CSV files
 
-Provide one or more CSV files per input folder, with columns:
+Use UTF-8 with one header row. These values illustrate the layout only.
 
-~~~csv
+```csv
 t,x,y,u
-0.000000,0.100000,0.200000,0.012000
-0.500000,0.100000,0.200000,-0.008000
-~~~
+0.0,0.1,0.2,0.012
+0.5,0.1,0.2,-0.008
+```
 
-This illustrates the schema only; it is not a training dataset.
+Keep normalized coordinates in [0,1]. Apply a common healthy reference amplitude scale to measured cases. Supply the corresponding physical spans in a local JSON file. Simulation spans may be set separately. Prediction queries can omit `u`.
 
-Coordinates t, x, y must already be normalized to [0,1] using a shared physical time/space convention across healthy, damaged, and optional simulation input folders. Normalize displacement u using one common amplitude scale. Keep physical units and preprocessing metadata with your data.
-
-Configure the corresponding physical spans in src/config.py before training. See the complete [data contract](../../docs/quickstart.md#data-contract).
-
-The original simulation and experimental data are not included. Generate the analytic healthy-field execution fixture with:
-
-~~~bash
-python scripts/generate_demo.py --output data/demo
-~~~
+See the [data contract](../../docs/quickstart.md#data-contract). To create an analytic undamaged fixture in a separate directory, run `python scripts/generate_demo.py --output data/demo` from the repository root.

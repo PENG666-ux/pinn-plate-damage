@@ -2,13 +2,13 @@
 
 ## Reference and source precedence
 
-The reference reviewed for this implementation is the user-supplied 24-page manuscript:
+The table and page references below belong to the **archived 24-page PDF** associated with the [figure manifest](figures/manifest.json). They describe one source revision. The original source is identified below.
 
 **U-PINN: Damage inference in thin-plate structures from sparse UGW sensor data using a two-stage physics-informed neural network**, by Lu Zhou, Zhi-Peng Wang, Wenying Duan, Zhenyu Sun, Yunke Luo, You Dong, and Yuxuan Rao.
 
 No verified DOI, publication venue, or public version identifier was supplied. Page references below refer to physical pages of that PDF, not an inferred journal pagination. The manuscript is not distributed in this repository.
 
-The accompanying “Research Observatory” HTML is a secondary explanatory artifact. Its visualizations are not numerical PINN predictions or evidence of a completed training run. Where it differs from the PDF, this implementation's documentation follows the PDF. For example, the HTML lists Stage II measurement count as 100,000, whereas PDF Table 1 lists 6,250.
+Treat every page number, hyperparameter and open question in this file as specific to that archived PDF. Later manuscript revisions may differ. The public repository keeps the existing figure and result record together to avoid combining versions. Use the [runtime settings](quickstart.md#configure-a-study) for actual experiments.
 
 ## Equation and workflow map
 
@@ -24,17 +24,17 @@ The accompanying “Research Observatory” HTML is a secondary explanatory arti
 | pp. 7–8, Sec. 3.2.2 | Three consecutive inversion sub-stages | Freeze radii, then release them, then freeze the entire wavefield network |
 | pp. 7–8, Eqs. (19)–(21) | Inactive-radius and gate penalties | $(1-\alpha)r^2$ and $\alpha(1-\alpha)$, respectively |
 | p. 8 | Float64 training | Double-precision model and data |
-| pp. 20–21, Appendix 4 | Coordinate and displacement normalization, PDE rescaling | Explicit separate $L_x,L_y,L_t$ derivative coefficients; consistent coordinates across datasets |
+| pp. 20–21, Appendix 4 | Coordinate and displacement normalization, PDE rescaling | Explicit separate $L_x,L_y,L_t$ derivative coefficients; shared measurement coordinates and explicit optional simulation spans |
 
 The gate term is zero at both $\alpha=0$ and $\alpha=1$. Calling it an $\ell_1$ sparsity penalty, a guarantee of fewer defects, or unconstrained defect-count estimation would overstate what the formula supports. Candidate count is bounded in advance by $K_{\max}$.
 
-The prescribed density increment and boundary-sharpness value depend on the length convention. Current implementation parameters and optimizer/sampling choices are engineering choices wherever the source is incomplete. Matching a few architecture and loss settings is not equivalent to reproducing the experiments.
+The prescribed density increment has units of kg/m². The numerical boundary sharpness depends on the length convention. Current implementation parameters and optimizer/sampling choices are engineering choices wherever the source is incomplete. Matching a few architecture and loss settings is not equivalent to reproducing the experiments.
 
 ### Deliberate implementation choices
 
 - The normalized [0,1] coordinates are internally mapped to [-1,1] before the network; automatic differentiation retains that mapping.
 - Adam uses piecewise-constant rates per training sub-stage. L-BFGS additionally refines healthy direct fitting/pretraining. The implementation does not reproduce the paper's incompletely specified inverse-time LR decay.
-- Collocation mixes global LHS samples, edge samples, and later damage-focused samples, with periodic refresh. The paper describes independent LHS collocation; these mixtures are engineering extensions, and edge PDE samples are not added idealized boundary conditions.
+- Set `COLLOCATION` to `lhs` for independent Latin hypercube collocation. The default `mixed` sampler adds edge and damage-focused points as an engineering extension. Edge points enforce the PDE only.
 - The radius regularizer uses $(r_i/L_x)^2$. The manuscript does not specify its radius-scale convention sufficiently to claim numerical identity of the regularized objective.
 - Centers are restricted to (0.04,0.96) in each normalized coordinate; radii use a softplus map with a 1 mm lower bound and no upper bound. Those bounds are implementation assumptions, not confirmed paper constraints.
 - Checkpoints preserve physical metadata and support stage transfer. They do not preserve optimizer/RNG state or provide exact training resumption.
@@ -69,7 +69,7 @@ Appendix 1 (p. 18) reports 13.99 mm mean localization error for a supervised CNN
 
 Appendices 2–3 (pp. 18–20) report benefits from healthy simulation-to-experiment transfer and progressive inversion. These conclusions apply to the investigated comparisons, not universal convergence guarantees.
 
-## Source inconsistencies and missing information
+## Open questions in the archived PDF
 
 | Item | What the PDF says | How to handle it |
 |---|---|---|
@@ -87,6 +87,6 @@ The repository also contains engineering assumptions for elastic properties, gat
 
 ## What the synthetic run establishes
 
-The generated fixture contains an analytic **healthy** modal solution written into both input folders. It supplies no true damaged-wavefield solution, mass location, or inversion target. A successful smoke run establishes execution of the pipeline and serialization of finite outputs. Mathematical regression checks separately test derivative scaling and freeze/update behavior. Neither constitutes a reproduction of the manuscript's damage-localization or radius-error values.
+The default generated fixture contains an analytic **healthy** modal solution written into both input folders. It supplies no true damaged-wavefield solution, mass location, or inversion target. A successful smoke run establishes execution of the pipeline and serialization of finite outputs. Mathematical regression checks separately test derivative scaling and freeze/update behavior. Neither constitutes a reproduction of the manuscript's damage-localization or radius-error values.
 
 For a scientific reproduction, obtain the source data and missing settings, record physical coordinate/time/amplitude scales, use a documented receiver/scenario partition, train to convergence, and evaluate every reference defect with a stated matching and activation rule.

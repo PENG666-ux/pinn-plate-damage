@@ -1,125 +1,101 @@
-# U-PINN for Thin-Plate Damage Inference
+# U-PINN for thin-plate damage inference
 
-A **paper-informed PyTorch implementation** of two-stage physics-informed damage inference from sparse ultrasonic guided-wave measurements. It combines a Kirchhoff–Love plate model, healthy-wavefield learning, and a small set of learnable damage candidates.
+**Where on a thin plate could an added mass explain a change in the measured wavefield?** U-PINN fits a healthy displacement field to sparse ultrasonic guided-wave measurements, then estimates the center, equivalent radius and activation of each candidate mass from a second set of traces.
 
-**Status:** the original simulation data, experimental signals, and trained weights are not included. This repository provides an implementation and a synthetic execution check; it does **not** establish reproduction of the manuscript's experimental accuracy.
+[中文指南](docs/zh.md) · [Installation and data](docs/quickstart.md) · [Physics](docs/method.md) · [Python API](docs/api.md) · [Evidence and limitations](docs/paper_alignment.md)
 
-中文说明：本项目依据 U-PINN 论文完善了物理残差与分阶段反演流程。原始仿真数据、实验数据和论文权重未公开于本仓库；合成示例用于检查程序运行，不能作为论文精度复现。使用方法见 [Quick start](docs/quickstart.md)，论文对照与待确认事项见 [Paper alignment](docs/paper_alignment.md)。
+![U-PINN architecture. A shared network fits displacement and supplies the time and space derivatives used in the plate residual. Circular masks modify the inertia term.](docs/figures/architecture.svg)
 
-## Run the execution check
+The model uses **PyTorch in double precision** and the Kirchhoff–Love flexural plate equation. A new damage case requires its own optimization. A saved checkpoint can answer new coordinate queries for the **same** fitted case.
 
-From the repository root, using Python 3.10 or later:
+> The repository includes code, a synthetic control and selected manuscript figures. The original simulation files, measured signals and experimental weights are unavailable here. The software examples cannot establish experimental localization accuracy.
 
-~~~bash
-python -m pip install -r requirements.txt
+## Try the workflow
+
+From the repository root in a Python 3.10+ environment, install the package and generate a small analytic control.
+
+```bash
+python -m pip install -e .
 python scripts/generate_demo.py --output data/demo
-python -m src.main --healthy data/demo/healthy --damaged data/demo/damaged --output results/demo --device cpu --smoke
-~~~
+plate-train --healthy data/demo/healthy --damaged data/demo/damaged --output results/demo --device cpu --smoke --plots
+plate-predict --checkpoint results/demo/stage3_final_model.pth --input data/demo/damaged/mode.csv --output results/query --device cpu --plots
+```
 
-The generated “healthy” and “damaged” files contain the **same analytic healthy wavefield**. This deliberately avoids inventing a damaged-plate experiment. A short smoke run checks data loading, derivatives, staged training, and saved outputs; it is too short to assess convergence or candidate rejection. Add <code>--plots</code> to save diagnostic figures.
+Both folders contain the **same undamaged mode**. The short run checks the workflow. Use a fresh output directory for each invocation. With only [requirements.txt](requirements.txt) installed, the source equivalents are `python -m src.main` and `python -m src.predict`.
 
-For measured data and optional simulation-to-experiment transfer:
+| Goal | Entry point | What to inspect |
+|---|---|---|
+| Fit a baseline and invert a case | `plate-train --healthy … --damaged …` | `metrics.json` and all candidates |
+| Add simulation pretraining | Add `--pretrain …` | Simulation and measurement time spans |
+| Invert another case on the same plate | `plate-train --baseline … --damaged …` | Stage I compatibility and shared amplitude scale |
+| Query a fitted case | `plate-predict --checkpoint … --input … --output …` | `predictions.csv` with displacement and areal density |
 
-~~~bash
-python -m src.main --pretrain data/simulation --healthy data/healthy --damaged data/damaged --output results/experiment --device auto
-~~~
+For measured data, supply normalized `t,x,y,u` CSV files. Configure the plate dimensions, observation window and density increment before training. The [data contract](docs/quickstart.md#data-contract) explains how scaling affects the residual. Start from [example.json](configs/example.json) and keep local calibration settings private.
 
-CSV files require columns <code>t,x,y,u</code>. Coordinates must already be normalized using common physical scales; wave amplitudes must use one shared scale across all input folders. See the [data contract](docs/quickstart.md#data-contract) before running. Omitting <code>--pretrain</code> trains directly on healthy observations and skips the simulation-to-experiment transfer step.
+## How the inversion works
 
-## Physical model
-
-Damage is represented as a localized **equivalent areal-density perturbation**, motivated by the manuscript's attached-mass experiments:
-
-$$
-\sigma^*(x,y)=\sigma_0+\sum_{i=1}^{K_{\max}}\alpha_i\Delta\sigma_i\,
-\operatorname{sigmoid}\!\left[\beta(r_i-d_i(x,y))\right],
-\qquad d_i=\sqrt{(x-x_i)^2+(y-y_i)^2}.
-$$
-
-The governing equation is
+The displacement network predicts $u(t,x,y)$. Automatic differentiation supplies the acceleration and fourth-order spatial derivatives. Candidate masks add local inertia to the background areal density $\sigma_0=\rho h$.
 
 $$
-\sigma^*(x,y)w_{tt}
-+D(w_{xxxx}+2w_{xxyy}+w_{yyyy})=0,
+\sigma^*(x,y)u_{tt} + D(u_{xxxx}+2u_{xxyy}+u_{yyyy})=0,
 \qquad D=\frac{Eh^3}{12(1-\nu^2)}.
 $$
 
-Locations, radii, and gating variables are optimized through this residual. Spatial and temporal normalization factors are retained in the PDE, including separate plate lengths for rectangular domains. The gate penalty encourages binary activation; it does not guarantee the smallest number of defects.
+$$
+\sigma^*=\sigma_0+\Delta\sigma\sum_{i=1}^{K_{\max}}\alpha_i
+\operatorname{sigmoid}\!\left[\beta\,(r_i-d_i)/L_x\right].
+$$
 
-## Training workflow
+Here $d_i$ and $r_i$ are physical distances and $\beta$ uses the normalized length convention. The model keeps bending rigidity fixed. A fitted radius describes an equivalent mass footprint. A gate describes activation, with no calibrated probability interpretation.
 
-![Paper Figure 3: Stage-II U-PINN damage-inference architecture and parameter flow](docs/figures/figure-03-inversion.jpg)
+![Training workflow. Pretrain and transfer, fit directly, or reuse healthy weights. Optimize centers and gates, release radii, then freeze the wavefield network.](docs/figures/workflow.svg)
 
-*Figure 3 from the supplied manuscript (PDF p. 8): damage-inference architecture and trainable-parameter flow. The phase table below specifies which parameters the implementation updates in each sub-stage.*
+The standard network has five hidden layers of 50 `tanh` units. Stage I can reuse a healthy baseline across compatible cases. Stage II first adapts the last hidden and output layers alongside candidate centers and gates, then releases radii. Once the network is frozen, the physics residual and penalties drive the remaining updates. See the [normalized equations and training assumptions](docs/method.md).
+
+## What the outputs show
+
+### Analytic control generated with this code
+
+![Observed and predicted normalized displacement at the plate center and a parity plot for 425 synthetic training samples.](docs/figures/mode-fit.png)
+
+The [modal example](docs/examples/mode/README.md) uses 25 positions and 17 times on an undamaged plate. The center trace follows the analytic oscillation, with visible differences near its extrema. The gates remain near their starting values even though the waveforms fit closely. **A small displacement error alone cannot establish damage identification.** This example uses a longer schedule and a different time span from `--smoke`.
+
+### Manuscript results
+
+The [archived manuscript tables](docs/paper_alignment.md#reported-results) report a **7.52 mm** mean localization error over four reference sites in three attached-mass cases and **5.8–18.4%** relative radius errors. These values come from the manuscript. No independent reproduction is claimed.
+
+![Manuscript Figure 7. Candidate evolution and center trajectories in three attached-mass cases.](damage.png)
+
+*Figure 7 shows the reported candidate paths. The trajectory panels preserve the original reference geometry.*
 
 <details>
-<summary>Stage-I simulation-to-experiment transfer — paper Figure 2</summary>
+<summary>Figure 8 · Reported parameter histories</summary>
 
-![Paper Figure 2: healthy simulation pretraining followed by experimental fine-tuning](docs/figures/figure-02-stage-i.jpg)
-
-*Figure 2 from the supplied manuscript (PDF p. 6): healthy simulation pretraining and experimental transfer. This branch is enabled by supplying `--pretrain`.*
+![Manuscript Figure 8. Center, nominal radius and gate histories for the three cases.](result_1.png)
 
 </details>
 
-| Phase | Trainable wavefield parameters | Trainable damage parameters |
-|---|---|---|
-| Stage I: healthy simulation pretraining, if supplied | Entire network | None |
-| Stage I: healthy experimental transfer, if pretraining was supplied | Last hidden layer and output layer | None |
-| Stage II, sub-stage 1 | Last hidden layer and output layer | Gates and centers; radii fixed |
-| Stage II, sub-stage 2 | Last hidden layer and output layer | Gates, centers, and radii |
-| Stage II, sub-stage 3 | None | Gates, centers, and radii |
+<details>
+<summary>Figures 2 and 3 · Original method diagrams</summary>
 
-The standard architecture has five hidden layers of 50 <code>tanh</code> neurons and uses <code>float64</code>. The smoke configuration is intentionally much smaller. Training settings in <code>src/config.py</code> are explicit engineering defaults where the manuscript does not provide a complete reproducible specification.
+![Manuscript Figure 2. Healthy simulation pretraining and transfer to measurements.](docs/figures/figure-02-stage-i.jpg)
 
-## Paper-reported results
+![Manuscript Figure 3. Stage II trainable parameters and losses.](docs/figures/figure-03-inversion.jpg)
 
-The following images are extracted directly from the supplied manuscript at their original pixel dimensions. They are **paper-reported figures**, not predictions or training logs generated by this repository. Figure numbers, PDF pages, and file hashes are recorded in the [figure source map](docs/figure_sources.md).
+</details>
 
-![Paper Figure 7: damage-candidate evolution and position trajectories for Cases I, II, and III](damage.png)
+[Figure sources and hashes](docs/figure_sources.md) · [Experimental scope and version notes](docs/paper_alignment.md)
 
-*Figure 7 (PDF p. 12): three training snapshots and position trajectories for each case. Cases I and II contain one attached-mass damage site; Case III contains two. Open the image to inspect the original-resolution labels.*
+The candidate pool bounds the number of modeled sites. Binary gate regularization allows multiple active sites and does not determine a unique defect count. Validation on added masses leaves performance on cracks, holes and stiffness loss open.
 
-![Paper Figure 8: x, y, radius, and gate convergence for the three damage cases](result_1.png)
+## Develop and cite
 
-*Figure 8 (PDF p. 13): optimization histories for candidate position, nominal radius, and activation gate. Reference curves and epoch axes are retained exactly as supplied in the manuscript.*
-
-## Evidence and limitations
-
-The supplied manuscript reports a mean localization error of **7.52 mm** over four defect locations in three experimental cases, with radius errors of **5.8–18.4%** (PDF pp. 14, 17). These are **paper-reported results**, not measurements from this repository.
-
-The experiments use attached masses on one aluminum plate and a predefined pool of three candidates. They do not establish general crack detection, unbounded defect-count estimation, or performance on other materials. Nominal radius and boundary sharpness are coupled, and several training/data details remain unresolved. See [paper alignment](docs/paper_alignment.md) for the equation map, exact reported cases, and manuscript inconsistencies.
-
-## Repository
-
-~~~text
-src/
-  config.py         Physical constants and training defaults
-  network.py        Fully connected wavefield network
-  sampling.py       Collocation sampling
-  pinn.py           Physical residual, training, and checkpoints
-  main.py           Command-line training pipeline
-  plot.py           Diagnostics
-scripts/
-  generate_demo.py  Analytic healthy-field execution fixture
-  extract_paper_figures.py  Regenerate manuscript assets from a local PDF
-tests/              Mathematical and workflow regression checks
-docs/
-  quickstart.md     Data, commands, outputs, and configuration
-  method.md         Equations, normalization, and optimization
-  paper_alignment.md  Source mapping and reproduction boundaries
-  figure_sources.md   Figure/page mapping and extraction provenance
-  figures/            Original manuscript workflow images and asset manifest
-damage.png          Paper Figure 7: three-case damage evolution
-result_1.png        Paper Figure 8: parameter-convergence histories
-~~~
-
-Checkpoints and metrics are saved beneath <code>--output</code>; generated data and run artifacts are excluded from version control. The root image filenames are retained for compatibility, but their contents now correspond to manuscript Figures 7 and 8. The previous five-panel illustration and “true damage / simulation / PINN prediction” montage have been replaced; the latter has no matching figure in the supplied manuscript.
-
-Run the regression checks with:
-
-~~~bash
-python -m pip install pytest
+```bash
+python -m pip install -e ".[dev]"
+ruff check src scripts tests
 python -m pytest -q
-~~~
+```
 
-The repository's citation metadata is in [CITATION.cff](CITATION.cff); the code license is [LICENSE](LICENSE). The full manuscript is not redistributed here; the selected figure assets are documented separately in [figure sources](docs/figure_sources.md).
+[Contributing](CONTRIBUTING.md) covers regression tests, private data and the [CPU workflow](.github/workflows/tests.yml). The [API guide](docs/api.md) maps commands to source modules and documents checkpoint compatibility.
+
+Cite the software using [CITATION.cff](CITATION.cff) and record the commit you used. The [MIT license](LICENSE) covers the code. Manuscript figures retain their original attribution and publication rights.
