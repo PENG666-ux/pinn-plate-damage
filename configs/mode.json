@@ -1,0 +1,18 @@
+{
+  "T_PHYSICAL": 0.009,
+  "COLLOCATION": "lhs",
+  "WIDTH": 24,
+  "DEPTH": 3,
+  "N_PDE": 256,
+  "W_PDE": 0.001,
+  "BATCH_SIZE": 512,
+  "S1_ADAM_EPOCHS": 400,
+  "S1_LBFGS_EPOCHS": 12,
+  "PDE_LBFGS_SUBSET": 256,
+  "LBFGS_MAX_ITER": 20,
+  "S2_EPOCHS": 6,
+  "S2_EARLY_PHASE": 3,
+  "S3_EPOCHS": 2,
+  "F_MNTR": 25,
+  "R_SEED": 1234
+}

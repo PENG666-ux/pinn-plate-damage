@@ -1,22 +1,16 @@
-"""Make the script-style source tree importable during repository tests."""
-
-from pathlib import Path
-import sys
-
-
-SRC = Path(__file__).resolve().parents[1] / "src"
-sys.path.insert(0, str(SRC))
+"""Small fixtures for analytic and workflow tests."""
 
 import pytest
 import torch
 
-import config as C
-from pinn import PINN
+from src import config as C
+from src.pinn import PINN
 
 
 @pytest.fixture
 def model_factory(monkeypatch):
     """Build cheap, deterministic models without visualization side effects."""
+    torch.manual_seed(1234)
     monkeypatch.setattr(C, "WIDTH", 8)
     monkeypatch.setattr(C, "DEPTH", 2)
     monkeypatch.setattr(C, "K_MAX", 1)
@@ -26,13 +20,17 @@ def model_factory(monkeypatch):
 
     def build():
         generator = torch.Generator().manual_seed(29)
-        coordinates = 0.2 + 0.6 * torch.rand(
-            (12, 3), generator=generator, dtype=torch.float64
-        )
+        coordinates = 0.2 + 0.6 * torch.rand((12, 3), generator=generator, dtype=torch.float64)
         t, x, y = coordinates.split(1, dim=1)
         return PINN(
-            t, x, y, torch.sin(t) * torch.sin(x) * torch.sin(y),
-            t.clone(), x.clone(), y.clone(), device="cpu",
+            t,
+            x,
+            y,
+            torch.sin(t) * torch.sin(x) * torch.sin(y),
+            t.clone(),
+            x.clone(),
+            y.clone(),
+            device="cpu",
         )
 
     return build

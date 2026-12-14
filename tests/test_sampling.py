@@ -10,6 +10,7 @@ from src.sampling import (
     damage_focused_points_hires,
     generate_pde_points,
     lhs_points,
+    load_csv_file,
     load_csv_folder,
     uniform_grid_sample,
     validate_dataframe,
@@ -59,8 +60,12 @@ def test_lhs_respects_explicit_and_global_seeds():
 @pytest.mark.parametrize("stage,epoch", [(1, 0), (2, 0), (2, 2000), (3, 0)])
 def test_pde_mixtures_have_exact_counts(n, stage, epoch):
     points = generate_pde_points(
-        n, stage=stage, epoch=epoch,
-        alpha_vals=[0.8, 0.2], x_vals=[0.3, 0.7], y_vals=[0.4, 0.6],
+        n,
+        stage=stage,
+        epoch=epoch,
+        alpha_vals=[0.8, 0.2],
+        x_vals=[0.3, 0.7],
+        y_vals=[0.4, 0.6],
         r_vals=[0.02, 0.04],
     )
     assert np.hstack(points).shape == (n, 3)
@@ -68,11 +73,14 @@ def test_pde_mixtures_have_exact_counts(n, stage, epoch):
 
 @pytest.fixture
 def data():
-    return pd.DataFrame({
-        "t": [1.0, 0.0, 0.5, 1.0, 0.0, 0.5],
-        "x": [0.0, 0.0, 0.0, 0.005, 0.005, 0.005],
-        "y": [0.0] * 6, "u": [1.0, 0.0, 0.5, 0.2, 0.0, 0.1],
-    })
+    return pd.DataFrame(
+        {
+            "t": [1.0, 0.0, 0.5, 1.0, 0.0, 0.5],
+            "x": [0.0, 0.0, 0.0, 0.005, 0.005, 0.005],
+            "y": [0.0] * 6,
+            "u": [1.0, 0.0, 0.5, 0.2, 0.0, 0.1],
+        }
+    )
 
 
 def test_sampling_keeps_nearby_sensors_distinct_and_orders_time(data):
@@ -120,3 +128,79 @@ def test_physical_units_are_not_silently_normalised(data):
     data.loc[0, "x"] = 300.0
     with pytest.raises(ValueError, match="normalised"):
         validate_dataframe(data)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "t,x,y,u\n0,0.1,0.2,0.3,1.0\n",
+        "t,x,y,u,u\n0,0.1,0.2,0.3,1.0\n",
+        "t,x,y,u\n0,0.1,0.2\n",
+        "t,x,y,u\n0,0.1,0.2,0.3\x00oops\n",
+        "t,x,y,u\n0,0.1,0.2,True\n",
+    ],
+)
+def test_csv_rejects_ambiguous_or_corrupt_rows(tmp_path, content):
+    path = tmp_path / "sensors.csv"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="sensors.csv"):
+        load_csv_folder(tmp_path)
+
+
+@pytest.mark.parametrize("with_observations", [False, True])
+def test_query_csv_preserves_input_order_and_duplicate_rows(data, tmp_path, with_observations):
+    path = tmp_path / "query.csv"
+    expected = data.iloc[[2, 0, 5, 2]].reset_index(drop=True)
+    if not with_observations:
+        expected = expected.drop(columns="u")
+    expected.assign(sensor="A").to_csv(path, index=False, encoding="utf-8-sig")
+    pd.testing.assert_frame_equal(load_csv_file(path, require_u=False), expected)
+    if not with_observations:
+        with pytest.raises(ValueError, match="missing CSV columns"):
+            load_csv_file(path)
+
+
+def test_query_csv_rejects_bad_optional_observations_and_out_of_bounds_coordinates(tmp_path):
+    path = tmp_path / "query.csv"
+    path.write_text("t,x,y,u\n0,0,0,inf\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="infinity"):
+        load_csv_file(path, require_u=False)
+    path.write_text("t,x,y\n0,0,1.1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="normalised"):
+        load_csv_file(path, require_u=False)
+
+
+@pytest.mark.parametrize("sampler", [damage_focused_points, damage_focused_points_hires])
+def test_focused_sampling_uses_physical_aspect_ratio(sampler):
+    """With identical random draws, physical offsets must coincide in both axes."""
+    args = (100, [(0.5, 0.5)], [0.03], [1.0])
+    np.random.seed(63)
+    t, x, y = sampler(*args)
+    np.random.seed(63)
+    tr, xr, yr = sampler(*args, y_scale=2.0)
+    np.testing.assert_array_equal(tr, t)
+    np.testing.assert_array_equal(xr, x)
+    np.testing.assert_allclose((yr - 0.5) / 2, y - 0.5)
+
+
+def test_pde_focus_begins_after_fixed_radius_phase():
+    params = {"stage": 2, "stage2_switch": 2, "alpha_vals": [0.7]}
+    # The last fixed-radius epoch is global, so there is no need for candidate positions.
+    generate_pde_points(10, epoch=2, **params)
+    with pytest.raises(ValueError, match="Active gates"):
+        generate_pde_points(10, epoch=3, **params)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"alpha_vals": [np.nan]},
+        {"alpha_vals": [-0.2]},
+        {"alpha_vals": [1.1]},
+        {"alpha_vals": [0.7], "x_vals": [], "y_vals": [0.5], "r_vals": [0.02]},
+        {"alpha_vals": [0.7], "x_vals": [0.5], "y_vals": [0.5], "r_vals": [0.02], "y_scale": 0},
+    ],
+)
+def test_invalid_candidates_cannot_silently_trigger_global_sampling(kwargs):
+    with pytest.raises(ValueError):
+        generate_pde_points(50, stage=3, **kwargs)

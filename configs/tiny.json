@@ -1,0 +1,16 @@
+{
+  "WIDTH": 12,
+  "DEPTH": 3,
+  "N_PDE": 32,
+  "BATCH_SIZE": 64,
+  "COLLOCATION": "lhs",
+  "S1_ADAM_EPOCHS": 3,
+  "S1_LBFGS_EPOCHS": 2,
+  "PDE_LBFGS_SUBSET": 24,
+  "LBFGS_MAX_ITER": 3,
+  "FINETUNE_EPOCHS": 2,
+  "S2_EARLY_PHASE": 2,
+  "S2_EPOCHS": 4,
+  "S3_EPOCHS": 2,
+  "F_MNTR": 1
+}
