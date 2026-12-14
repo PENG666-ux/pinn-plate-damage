@@ -1,25 +1,55 @@
 name: Physics and workflow checks
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  cpu:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.10', '3.12']
+        python: ['3.10', '3.12']
+    env:
+      MPLBACKEND: Agg
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          python-version: ${{ matrix.python-version }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
           cache: pip
-      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m compileall -q src scripts tests
-      - run: python -m pytest -q
-      - run: python scripts/generate_demo.py --output data/demo
-      - run: python -m src.main --pretrain data/demo/healthy --healthy data/demo/healthy --damaged data/demo/damaged --output results/check --device cpu --smoke --plots
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
+      - name: Install CPU environment and package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch>=2.6" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ".[dev]"
+          python -m pip check
+      - name: Check source and mathematical regressions
+        run: |
+          ruff check src scripts tests
+          python -m pytest -q
+      - name: Exercise the installed commands and transfer branch
+        run: |
+          python scripts/generate_demo.py --output data/demo
+          plate-train --pretrain data/demo/healthy --healthy data/demo/healthy --damaged data/demo/damaged --output results/transfer --device cpu --smoke --plots
+          plate-predict --checkpoint results/transfer/stage3_final_model.pth --input data/demo/damaged/mode.csv --output results/query --device cpu --plots
+          test -s results/transfer/candidate_history.png
+          test -s results/query/predictions.csv
+          test -s results/query/wavefield_fit.png

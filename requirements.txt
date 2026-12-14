@@ -1,9 +1,6 @@
-# Core
-torch>=2.0.0
+# Install a suitable PyTorch wheel first for your CPU or CUDA environment.
+torch>=2.6
 numpy>=1.23
 scipy>=1.10
 matplotlib>=3.7
 pandas>=1.5
-
-# GIF generation (optional, for damage-evolution animation)
-imageio>=2.28

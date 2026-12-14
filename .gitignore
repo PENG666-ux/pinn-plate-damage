@@ -1,43 +1,56 @@
-# ── Python ────────────────────────────────────────────────────────────────────
+# Python, IDE and build outputs
 __pycache__/
 *.py[cod]
-*.pyo
-.env
 .venv/
 venv/
 *.egg-info/
-
-# ── Data (COMSOL exports – usually large, do not commit) ──────────────────────
-data/healthy/
-data/damaged/
-*.csv
-
-# ── Training outputs ──────────────────────────────────────────────────────────
-*.pth
-*.npz
-damage_evolution/
-stage_*_snapshots/
-
-# ── Generated plots ───────────────────────────────────────────────────────────
-*.png
-*.gif
-# Original manuscript assets are intentionally versioned.
-!damage.png
-!result_1.png
-!docs/figures/*.png
-# Allow plots committed intentionally to results/
-!results/*.png
-
-# ── IDE / OS ──────────────────────────────────────────────────────────────────
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 *.swp
-.pytest_cache/
-data/demo/
-results/
-
-# ── Jupyter ───────────────────────────────────────────────────────────────────
 .ipynb_checkpoints/
 *.ipynb
+
+# Local datasets and private research material
+.env
+.env.*
+data/*
+!data/example/
+data/example/*
+!data/example/README.md
+private/
+*.csv
+*.mat
+*.h5
+*.hdf5
+*.mph
+*.npy
+*.npz
+*.xlsx
+*.docx
+*.doc
+*.pdf
+*.zip
+configs/*.local.json
+
+# Checkpoints and run artifacts
+results/
+runs/
+damage_evolution/
+stage_*_snapshots/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.png
+*.gif
+!damage.png
+!result_1.png
+!docs/figures/mode-fit.png

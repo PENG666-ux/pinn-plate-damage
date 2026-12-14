@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pinn-plate-damage"
+version = "1.1.0.dev0"
+description = "Two-stage physics-informed inversion of thin-plate equivalent mass perturbations"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dynamic = ["dependencies"]
+
+[project.urls]
+Repository = "https://github.com/PENG666-ux/pinn-plate-damage"
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.9,<1"]
+
+[project.scripts]
+plate-train = "pinn_plate_damage.main:cli"
+plate-predict = "pinn_plate_damage.predict:cli"
+
+[tool.setuptools]
+packages = ["pinn_plate_damage"]
+package-dir = {pinn_plate_damage = "src"}
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/main.py" = ["E402"]
+"scripts/generate_demo.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
